@@ -16,6 +16,7 @@ zum Warenausgang bringen. Eine Box fasst 20 Stück, danach steht die Maschine, b
 - scenes/player.tscn + scripts/player.gd (`Worker`): Laufen, Rollwagen (Garn 4, Ware 60), Bedienen mit E
 - scenes/station.tscn + scripts/station.gd (`Station`): Garnlager links, Warenausgang rechts
 - scenes/hud.tscn + scripts/hud.gd (`Hud`): Uhr, Kennzahlen, Maschinenübersicht, Hinweise, Meldungen
+- scripts/hall_camera.gd (`HallCamera`, Node Camera in main.tscn): passt die Halle in jede Bildschirmgrösse ein (fit_rect, volle Breite auch am Handy quer), Zoom mit Mausrad/zwei Fingern/HUD-Knöpfen (− + Alles), Verschieben mit zwei Fingern oder rechter Maustaste, folgt im Zoom der Figur. HUD-Leisten sind verankert (volle Breite)
 - autoload/game.gd: Signal `message`, Farben
 - assets/sounds/: selbst erzeugte Klänge (tools/make_sounds.py, nur numpy). knit_loop.wav läuft je Maschine als AudioStreamPlayer2D, Schleife wird im Code gesetzt. M = Ton an/aus
 - tools/test_click.gd: Test Maussteuerung (mit --fixed-fps 60)

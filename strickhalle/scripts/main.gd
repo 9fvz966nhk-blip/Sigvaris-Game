@@ -28,6 +28,7 @@ const YARN_COLORS: Array[Color] = [
 @onready var _player: Worker = $Objects/Player
 @onready var _hud: Hud = $HUD
 @onready var _shipping: Station = $Objects/Shipping
+@onready var _camera: HallCamera = $Camera
 
 var machines: Array[KnittingMachine] = []
 var elapsed: float = 0.0
@@ -49,6 +50,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_machines_root.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_hud.start_requested.connect(_on_start)
+	_camera.follow_target = _player
+	_hud.zoom_requested.connect(_camera.zoom_by)
 	get_tree().paused = true
 	_hud.show_intro(game_title, game_subtitle, _rules_text())
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/floor.gd" id="2_floor"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/station.tscn" id="4_station"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="5_player"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="6_hud"]
+[ext_resource type="Script" path="res://scripts/hall_camera.gd" id="7_cam"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main")
@@ -28,5 +29,9 @@ size = Vector2(150, 270)
 
 [node name="Player" parent="Objects" instance=ExtResource("5_player")]
 position = Vector2(960, 540)
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(960, 540)
+script = ExtResource("7_cam")
 
 [node name="HUD" parent="." instance=ExtResource("6_hud")]

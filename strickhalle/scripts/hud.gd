@@ -7,6 +7,8 @@ extends CanvasLayer
 
 ## Klick oder Taste auf dem Startbildschirm.
 signal start_requested
+## Zoom-Knöpfe: Faktor > 0 zoomt, 0 = ganze Halle zeigen.
+signal zoom_requested(factor: float)
 
 var machines: Array[KnittingMachine] = []
 var _intro: Control
@@ -29,10 +31,11 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
+	# Leisten gehen immer über die volle Bildschirmbreite (auch Handy quer)
 	var top := ColorRect.new()
 	top.color = Color(0.1, 0.11, 0.13)
-	top.position = Vector2.ZERO
-	top.size = Vector2(1920, 86)
+	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top.offset_bottom = 86
 	root.add_child(top)
 	var title := _make_label("STRICKHALLE", 30, Color(0.95, 0.78, 0.1))
 	title.position = Vector2(24, 8)
@@ -54,10 +57,12 @@ func _ready() -> void:
 	_stats_label.position = Vector2(1230, 10)
 	top.add_child(_stats_label)
 
+	_add_zoom_buttons(top)
+
 	var bottom := ColorRect.new()
 	bottom.color = Color(0.1, 0.11, 0.13)
-	bottom.position = Vector2(0, 1016)
-	bottom.size = Vector2(1920, 64)
+	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom.offset_top = -64
 	root.add_child(bottom)
 	_cart_label = _make_label("", 20, Color.WHITE)
 	_cart_label.position = Vector2(24, 18)
@@ -65,13 +70,20 @@ func _ready() -> void:
 	_hint_label = _make_label("", 20, Color(1.0, 0.85, 0.3))
 	_hint_label.position = Vector2(420, 18)
 	bottom.add_child(_hint_label)
-	var legend := _make_label("Linksklick: hinlaufen und bedienen · M Ton · Esc Pause", 15, Color(0.6, 0.62, 0.65))
-	legend.position = Vector2(1460, 22)
+	var legend := _make_label("Klick: hinlaufen und bedienen · Mausrad/2 Finger: Zoom · M Ton · Esc Pause", 15, Color(0.6, 0.62, 0.65))
+	legend.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	legend.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	legend.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	legend.offset_right = -20
+	legend.offset_top = -10
 	bottom.add_child(legend)
 
 	_messages = VBoxContainer.new()
-	_messages.position = Vector2(196, 878)
-	_messages.size = Vector2(380, 300)
+	_messages.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_messages.offset_left = 196
+	_messages.offset_top = -202
+	_messages.offset_right = 576
+	_messages.offset_bottom = 98
 	_messages.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_messages)
 
@@ -88,6 +100,25 @@ func _ready() -> void:
 
 	Game.message.connect(add_message)
 	set_cart(0, 0, 4, 60)
+
+
+func _add_zoom_buttons(top: Control) -> void:
+	var box := HBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	box.grow_vertical = Control.GROW_DIRECTION_BOTH
+	box.offset_right = -16
+	box.add_theme_constant_override("separation", 10)
+	top.add_child(box)
+	for spec in [["−", 1.0 / 1.4], ["+", 1.4], ["Alles", 0.0]]:
+		var b := Button.new()
+		b.text = spec[0]
+		b.custom_minimum_size = Vector2(110 if spec[1] == 0.0 else 72, 70)
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 30 if spec[1] == 0.0 else 40)
+		var f: float = spec[1]
+		b.pressed.connect(func() -> void: zoom_requested.emit(f))
+		box.add_child(b)
 
 
 func _process(delta: float) -> void:
