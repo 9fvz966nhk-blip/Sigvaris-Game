@@ -1,0 +1,19 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/machine.gd" id="1_m"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(130, 40)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_box"]
+resource_local_to_scene = true
+size = Vector2(80, 124)
+
+[node name="Machine" type="StaticBody2D"]
+script = ExtResource("1_m")
+
+[node name="Collision" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_body")
+
+[node name="BoxCollision" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_box")
