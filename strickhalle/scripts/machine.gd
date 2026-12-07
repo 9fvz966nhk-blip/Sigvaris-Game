@@ -56,7 +56,7 @@ var yarn_color: Color = Color(0.85, 0.3, 0.3)
 ## Störungen pro Minute (wird mit difficulty multipliziert).
 @export var faults_per_minute: float = 0.2
 ## Anteil der Störungen, die einen Techniker brauchen.
-@export_range(0.0, 1.0) var mechanic_chance: float = 0.22
+@export_range(0.0, 1.0) var mechanic_chance: float = 0.30
 ## Bereich, in dem die Zustandsschilder bleiben (Weltkoordinaten x).
 @export var status_min_x: float = 182.0
 @export var status_max_x: float = 1738.0

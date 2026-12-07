@@ -72,7 +72,7 @@ func _ready() -> void:
 func _rules_text() -> String:
 	return ("Du betreust 20 Strickmaschinen eine Schicht lang (%d Minuten).\n\n" % roundi(shift_minutes)
 		+ "Rot = Störung: Maschine anklicken, du reparierst sie.\n"
-		+ "Orange = Techniker nötig: hingehen und den Techniker rufen (er braucht doppelt so lang).\n"
+		+ "Orange = Techniker nötig: hingehen und den Techniker rufen.\n"
 		+ "Gelb = Garn leer: passende Farbe unten im Regal holen (aussen herum laufen), dann Maschine anklicken.\n"
 		+ "Blau = Box voll: Bei 20 Stück steht die Maschine, bis du die Box leerst.\n"
 		+ "Ware links an der Warenabgabe abliefern.\n\n"

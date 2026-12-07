@@ -245,7 +245,7 @@ func _build_mechanic_dialog(root: Control) -> void:
 func show_mechanic_dialog(m: KnittingMachine) -> void:
 	_dialog_machine = m
 	_dialog_title.text = "%s: %s" % [m.machine_name(), m.fault_name()]
-	_dialog_text.text = "Diese Störung kann nur ein Techniker beheben.\nEr braucht doppelt so lang wie du."
+	_dialog_text.text = "Diese Störung kann nur ein Techniker beheben."
 	_dialog.visible = true
 	_dialog.reset_size()
 
