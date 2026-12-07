@@ -1,6 +1,6 @@
 extends SceneTree
 ## Funktionstest Maussteuerung (mit --fixed-fps 60):
-## Störung reparieren, Garn im Farbregal holen (über die Lücke), aufstecken, Ware abholen und
+## Störung reparieren, Garn im Farbregal unten holen (aussen herum), aufstecken, Ware abholen und
 ## links abliefern, Techniker-Störung mit Fenster und Techniker, Sprechblase.
 var main: Node
 var t := 0

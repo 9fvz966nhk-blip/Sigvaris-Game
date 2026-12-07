@@ -21,12 +21,7 @@ y_sort_enabled = true
 [node name="Shipping" parent="Objects" instance=ExtResource("4_station")]
 position = Vector2(100, 540)
 kind = 1
-size = Vector2(150, 270)
-
-[node name="Workshop" parent="Objects" instance=ExtResource("4_station")]
-position = Vector2(1820, 540)
-kind = 2
-size = Vector2(150, 270)
+size = Vector2(150, 230)
 
 [node name="Player" parent="Objects" instance=ExtResource("5_player")]
 position = Vector2(960, 540)

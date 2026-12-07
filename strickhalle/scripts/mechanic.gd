@@ -1,6 +1,6 @@
 class_name Mechanic
 extends Node2D
-## Techniker: wartet in der Werkstatt, kommt auf Ruf zur Maschine und behebt mechanische Störungen.
+## Techniker: kommt auf Ruf durch die Tür rechts zur Maschine und behebt mechanische Störungen.
 ## Er braucht doppelt so lang wie der Stricker für eine normale Störung dieser Dauer.
 
 signal job_done(machine: KnittingMachine)
@@ -9,8 +9,8 @@ signal job_done(machine: KnittingMachine)
 @export var speed: float = 210.0
 ## Reparaturtempo (0,5 = doppelte Zeit).
 @export var repair_speed: float = 0.5
-## Warteplatz vor der Werkstatt.
-@export var home: Vector2 = Vector2(1715, 540)
+## Tür zur Werkstatt (rechte Hallenwand), dort verschwindet er.
+@export var home: Vector2 = Vector2(1900, 540)
 
 enum Mode { IDLE, WALK, REPAIR }
 
@@ -92,6 +92,7 @@ func _process(delta: float) -> void:
 				if job.repair(delta * repair_speed):
 					_finish()
 	_move_amount = move_toward(_move_amount, 1.0 if moving else 0.0, delta * 6.0)
+	visible = not (mode == Mode.IDLE and position.distance_to(home) < 2.0)
 	queue_redraw()
 
 

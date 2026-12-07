@@ -81,7 +81,7 @@ func _ready() -> void:
 	_cart_label.size = Vector2(380, 34)
 	bottom.add_child(_cart_label)
 	_hint_label = _make_label("", 20, Color(1.0, 0.85, 0.3))
-	_hint_label.position = Vector2(430, 18)
+	_hint_label.position = Vector2(480, 18)
 	bottom.add_child(_hint_label)
 	var legend := _make_label("Klick: hinlaufen und bedienen · Mausrad/2 Finger: Zoom · M Ton · Esc Pause", 15, Color(0.6, 0.62, 0.65))
 	legend.set_anchors_preset(Control.PRESET_CENTER_RIGHT)

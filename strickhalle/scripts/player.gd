@@ -1,7 +1,7 @@
 class_name Worker
 extends CharacterBody2D
 ## Stricker (Maschinenbetreuer) mit Rollwagen. Point-and-click mit der Maus (WASD/E geht auch).
-## Läuft im Gang, über die Lücken zwischen den Maschinen zum Laufweg hinten bei den Garnregalen.
+## Läuft im Gang und aussen herum (links oder rechts) zum Laufweg unten bei den Garnregalen.
 
 ## yarn: Farbindizes der Garnkartons auf dem Wagen.
 signal cart_changed(yarn: Array, goods: int)
@@ -24,8 +24,10 @@ signal mechanic_needed(machine: KnittingMachine)
 @export var reach: float = 80.0
 ## Begehbarer Hauptgang (Fusspunkt des Arbeiters).
 @export var hall_rect: Rect2 = Rect2(30, 426, 1860, 228)
-## Laufweg hinter der oberen Reihe (vor den Garnregalen).
-@export var back_rect: Rect2 = Rect2(300, 200, 1320, 88)
+## Laufweg unten zwischen unterer Maschinenreihe und Garnregalen.
+@export var walk_rect: Rect2 = Rect2(50, 880, 1820, 44)
+## Verbindungen Gang ↔ Laufweg unten an beiden Hallenenden.
+@export var connectors: Array[Rect2] = [Rect2(50, 640, 90, 280), Rect2(1780, 640, 90, 280)]
 ## Tiefenwirkung: hoch/runter läuft man etwas langsamer.
 @export var depth_speed: float = 0.8
 ## Wie lange eine Sprechblase stehen bleibt.
@@ -34,8 +36,6 @@ signal mechanic_needed(machine: KnittingMachine)
 var yarn: Array[int] = []
 var goods: int = 0
 var facing: float = 0.0
-## x-Positionen der Lücken zwischen den Maschinen der oberen Reihe (setzt main.gd).
-var gaps: Array[float] = []
 
 var _walk: float = 0.0
 var _dir: Vector2 = Vector2.RIGHT
@@ -60,7 +60,6 @@ var _bn: Node2D   # eigene Zeichenebene, damit Maschinen die Blase nicht verdeck
 const CLACK_SOUND: AudioStream = preload("res://assets/sounds/clack.wav")
 const FIXED_SOUND: AudioStream = preload("res://assets/sounds/fixed.wav")
 const RATCHET_SOUND: AudioStreamWAV = preload("res://assets/sounds/ratchet.wav")
-const GAP_HALF: float = 7.0
 
 
 func _ready() -> void:
@@ -115,16 +114,9 @@ func _repair_step(m: KnittingMachine, delta: float) -> void:
 
 # --- Begehbare Flächen und Wege ----------------------------------------------
 
-func _gap_rects() -> Array[Rect2]:
-	var out: Array[Rect2] = []
-	for g in gaps:
-		out.append(Rect2(g - GAP_HALF, back_rect.end.y - 4.0, GAP_HALF * 2.0, hall_rect.position.y - back_rect.end.y + 8.0))
-	return out
-
-
 func walk_rects() -> Array[Rect2]:
-	var out: Array[Rect2] = [hall_rect, back_rect]
-	out.append_array(_gap_rects())
+	var out: Array[Rect2] = [hall_rect, walk_rect]
+	out.append_array(connectors)
 	return out
 
 
@@ -150,43 +142,50 @@ func clamp_walkable(p: Vector2) -> Vector2:
 	return best
 
 
-func _is_back(p: Vector2) -> bool:
-	return p.y < back_rect.end.y + 2.0
+## Unten am Laufweg (bei den Regalen)?
+func _is_low(p: Vector2) -> bool:
+	return p.y > walk_rect.position.y - 2.0
 
 
-## Weg zum Ziel: im gleichen Bereich direkt, sonst über die passende Lücke.
+func _in_connector(p: Vector2) -> int:
+	for i in connectors.size():
+		if connectors[i].grow(0.5).has_point(p) and not hall_rect.has_point(p) and not _is_low(p):
+			return i
+	return -1
+
+
+## Weg zum Ziel: im gleichen Bereich direkt, sonst aussen herum über links oder rechts.
 func _plan_path(from: Vector2, to: Vector2) -> Array[Vector2]:
 	var path: Array[Vector2] = []
-	var in_gap: bool = from.y > back_rect.end.y + 2.0 and from.y < hall_rect.position.y - 2.0
-	if _is_back(from) == _is_back(to) and not in_gap:
+	var ci: int = _in_connector(from)
+	if _is_low(from) == _is_low(to) and ci < 0:
 		path.append(to)
 		return path
-	var lo_y: float = hall_rect.position.y + 14.0
-	var hi_y: float = back_rect.end.y - 18.0
-	if in_gap:
-		# Erst in der Lücke zu Ende laufen
-		path.append(Vector2(from.x, lo_y if not _is_back(to) else hi_y))
-		path.append(to)
-		return path
-	var g: float = _best_gap(from.x, to.x)
-	if _is_back(from):
-		path.append(Vector2(g, hi_y))
-		path.append(Vector2(g, lo_y))
+	var c: Rect2 = connectors[ci] if ci >= 0 else _best_connector(from.x, to.x)
+	var cx: float = c.get_center().x
+	var top_y: float = hall_rect.end.y - 20.0
+	var low_y: float = walk_rect.get_center().y
+	if ci >= 0:
+		path.append(Vector2(cx, low_y if _is_low(to) else top_y))
+	elif _is_low(from):
+		path.append(Vector2(cx, low_y))
+		path.append(Vector2(cx, top_y))
 	else:
-		path.append(Vector2(g, lo_y))
-		path.append(Vector2(g, hi_y))
+		path.append(Vector2(cx, top_y))
+		path.append(Vector2(cx, low_y))
 	path.append(to)
 	return path
 
 
-func _best_gap(x0: float, x1: float) -> float:
-	var best: float = gaps[0] if not gaps.is_empty() else x1
+func _best_connector(x0: float, x1: float) -> Rect2:
+	var best: Rect2 = connectors[0]
 	var best_cost: float = INF
-	for g in gaps:
-		var cost: float = absf(x0 - g) + absf(x1 - g) + absf(x1 - g) * 0.01
+	for c in connectors:
+		var cx: float = c.get_center().x
+		var cost: float = absf(x0 - cx) + absf(x1 - cx)
 		if cost < best_cost:
 			best_cost = cost
-			best = g
+			best = c
 	return best
 
 
@@ -242,15 +241,6 @@ func _process(delta: float) -> void:
 		_has_goal = false
 		_goal_node = null
 		want = Vector2(input.x, input.y * depth_speed) * speed * load_factor
-		# Mit Tasten in eine Lücke einfädeln: nahe einer Lücke Richtung Mitte ziehen
-		if absf(input.y) > 0.5:
-			for g in gaps:
-				if absf(global_position.x - g) < 30.0 and absf(global_position.x - g) > 1.0:
-					var near_edge: bool = (input.y < 0.0 and global_position.y < hall_rect.position.y + 30.0) \
-						or (input.y > 0.0 and global_position.y > back_rect.end.y - 30.0) \
-						or (global_position.y > back_rect.end.y and global_position.y < hall_rect.position.y)
-					if near_edge:
-						want.x = clampf((g - global_position.x) * 10.0, -speed, speed)
 	elif _has_goal:
 		var wp: Vector2 = _path[0] if not _path.is_empty() else _goal_pos
 		var to: Vector2 = wp - global_position
@@ -403,8 +393,6 @@ func _handle_interaction(delta: float) -> void:
 			hint = "Warenabgabe  –  Klick/E: Ware abliefern (%d Stück auf dem Wagen)" % goods
 			if Input.is_action_just_pressed("interact"):
 				_use_station(s)
-		elif s.kind == Station.Kind.WORKSHOP:
-			hint = "Werkstatt  –  hier wartet der Techniker"
 	if hint != _last_hint:
 		_last_hint = hint
 		hint_changed.emit(hint)
@@ -442,7 +430,7 @@ func _machine_hint(m: KnittingMachine) -> String:
 	var info: String = "%s (%s): %s · Garn %d %% · Box %d/%d" % [m.machine_name(), m.yarn_name(), m.state_text(), roundi(m.yarn_fraction() * 100.0), m.box_count, m.box_capacity]
 	if actions.is_empty():
 		if m.needs_yarn() and not has_color:
-			return info + "  –  kein Garn %s auf dem Wagen (Regal hinten)" % m.yarn_name()
+			return info + "  –  kein Garn %s auf dem Wagen (Regal unten)" % m.yarn_name()
 		if m.box_count > 0:
 			return info + "  –  Wagen voll, erst zur Warenabgabe (links)"
 		return info
@@ -456,7 +444,7 @@ func _serve_machine(m: KnittingMachine) -> void:
 		yarn.erase(m.yarn_index)
 		did = true
 	elif m.state == KnittingMachine.State.NO_YARN:
-		Game.say("%s braucht Garn %s – Regal hinten" % [m.machine_name(), m.yarn_name()], Game.COLOR_YARN)
+		Game.say("%s braucht Garn %s – Regal unten" % [m.machine_name(), m.yarn_name()], Game.COLOR_YARN)
 	if m.box_count > 0 and goods < goods_capacity:
 		goods += m.take_goods(goods_capacity - goods)
 		did = true

@@ -17,8 +17,8 @@ extends Node2D
 ## Titel auf dem Startbildschirm.
 @export var game_title: String = "Das Sigvaris Spiel"
 @export var game_subtitle: String = "Strickhalle – 20 Maschinen, eine Schicht"
-## Garnregale: Fusspunkt-y (hinter der oberen Reihe) und Breite je Regal.
-@export var shelf_y: float = 160.0
+## Garnregale: Fusspunkt-y (unterhalb der unteren Reihe) und Breite je Regal.
+@export var shelf_y: float = 957.0
 @export var shelf_width: float = 140.0
 ## Sprechblasen des Strickers ab diesem Nutzungsgrad (und darunter).
 @export var busy_level: float = 0.90
@@ -52,7 +52,6 @@ func _ready() -> void:
 	_mechanic.name = "Mechanic"
 	_machines_root.add_child(_mechanic)
 	_mechanic.job_done.connect(_on_mechanic_done)
-	_player.gaps = _gap_positions()
 	_player.mechanic_needed.connect(_hud.show_mechanic_dialog)
 	_hud.mechanic_call_requested.connect(_on_call_mechanic)
 	_hud.machines = machines
@@ -74,7 +73,7 @@ func _rules_text() -> String:
 	return ("Du betreust 20 Strickmaschinen eine Schicht lang (%d Minuten).\n\n" % roundi(shift_minutes)
 		+ "Rot = Störung: Maschine anklicken, du reparierst sie.\n"
 		+ "Orange = Techniker nötig: hingehen und den Techniker rufen (er braucht doppelt so lang).\n"
-		+ "Gelb = Garn leer: passende Farbe im Regal hinter der oberen Reihe holen, dann Maschine anklicken.\n"
+		+ "Gelb = Garn leer: passende Farbe unten im Regal holen (aussen herum laufen), dann Maschine anklicken.\n"
 		+ "Blau = Box voll: Bei 20 Stück steht die Maschine, bis du die Box leerst.\n"
 		+ "Ware links an der Warenabgabe abliefern.\n\n"
 		+ "Ziel: viel Ware liefern und die Maschinen am Laufen halten.")
@@ -83,7 +82,7 @@ func _rules_text() -> String:
 func _on_start() -> void:
 	started = true
 	get_tree().paused = false
-	Game.say("Schichtbeginn! Garn aus den Regalen hinten, Ware links abliefern.", Color.WHITE)
+	Game.say("Schichtbeginn! Garn unten aus den Regalen, Ware links abliefern.", Color.WHITE)
 
 
 func _spawn_machines() -> void:
@@ -110,7 +109,7 @@ func _spawn_machines() -> void:
 	machines.pick_random().start_fault(randi() % 6)
 
 
-## x der Lücken zwischen den Maschinen (dort kommt man zum Laufweg hinten).
+## x der Lücken zwischen den Maschinen (dort stehen die Regale).
 func _gap_positions() -> Array[float]:
 	var out: Array[float] = []
 	for i in 9:
@@ -118,7 +117,7 @@ func _gap_positions() -> Array[float]:
 	return out
 
 
-## Ein Regal pro Garnfarbe, mittig hinter der oberen Reihe, je vor einer Lücke.
+## Ein Regal pro Garnfarbe, mittig unterhalb der unteren Reihe (nicht breiter als die Reihe).
 func _spawn_shelves() -> void:
 	var gaps: Array[float] = _gap_positions()
 	var n: int = Game.YARN_COLORS.size()

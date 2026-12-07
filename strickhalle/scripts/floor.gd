@@ -1,9 +1,9 @@
 extends Node2D
 ## Hallenboden mit Maschinenreihen, gelben Gangmarkierungen, Laufweg zu den Garnregalen und Wänden.
 
-@export var hall: Rect2 = Rect2(10, 26, 1900, 980)
-## Laufweg hinter der oberen Reihe (vor den Regalen).
-@export var back_walk: Rect2 = Rect2(290, 186, 1340, 108)
+@export var hall: Rect2 = Rect2(10, 96, 1900, 910)
+## Laufweg unten (vor den Garnregalen) und die Verbindungen links und rechts.
+@export var low_walk: Array[Rect2] = [Rect2(40, 870, 1840, 64), Rect2(40, 680, 110, 200), Rect2(1770, 680, 110, 200)]
 @export var top_row_y: float = 330.0
 @export var bottom_row_y: float = 840.0
 @export var aisle_top: float = 422.0
@@ -28,10 +28,19 @@ func _draw() -> void:
 	var pad := Color(0.64, 0.66, 0.64)
 	draw_rect(Rect2(170, hall.position.y, 1580, aisle_top - hall.position.y - 6.0), pad)
 	draw_rect(Rect2(170, aisle_bottom + 6.0, 1580, hall.end.y - aisle_bottom - 6.0), pad)
-	# Laufweg hinten zu den Garnregalen, gelb eingefasst
+	# Laufweg aussen herum zu den Garnregalen unten, gelb eingefasst
 	var yellow := Color(0.95, 0.78, 0.1)
-	draw_rect(back_walk, Color(0.74, 0.76, 0.73))
-	draw_rect(back_walk, Color(yellow, 0.8), false, 3.0)
+	for r in low_walk:
+		draw_rect(r, Color(0.78, 0.8, 0.77))
+	for r in low_walk:
+		draw_rect(r, Color(yellow, 0.7), false, 3.0)
+	for r in low_walk:
+		draw_rect(r.grow(-2.0), Color(0.78, 0.8, 0.77))
+	# Tür zur Werkstatt rechts (dort kommt der Techniker)
+	var door := Rect2(hall.end.x - 4.0, 490.0, 14.0, 100.0)
+	draw_rect(door, Color(0.85, 0.42, 0.08))
+	draw_rect(Rect2(hall.end.x - 96.0, 466.0, 76.0, 20.0), Color(0.12, 0.13, 0.15, 0.9))
+	draw_string(ThemeDB.fallback_font, Vector2(hall.end.x - 96.0, 481.0), "Werkstatt", HORIZONTAL_ALIGNMENT_CENTER, 76.0, 13, yellow)
 	# Gelbe Gangmarkierung
 	draw_line(Vector2(hall.position.x, aisle_top), Vector2(hall.end.x, aisle_top), yellow, 5.0)
 	draw_line(Vector2(hall.position.x, aisle_bottom), Vector2(hall.end.x, aisle_bottom), yellow, 5.0)

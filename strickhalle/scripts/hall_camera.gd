@@ -5,9 +5,9 @@ extends Camera2D
 ## rechte/mittlere Maustaste ziehen. Im Zoom folgt die Kamera der Figur.
 
 ## Weltbereich, über den die Kamera nie hinausschaut (Halle mit Wand).
-@export var world_rect: Rect2 = Rect2(0, 10, 1920, 1006)
+@export var world_rect: Rect2 = Rect2(0, 86, 1920, 930)
 ## Bereich, der beim Einpassen ganz sichtbar ist (Maschinen, Lager, Ausgang).
-@export var fit_rect: Rect2 = Rect2(20, 14, 1880, 870)
+@export var fit_rect: Rect2 = Rect2(20, 130, 1880, 872)
 ## Bildschirmhöhe der oberen und unteren Leiste (HUD), dort wird nichts von der Halle gebraucht.
 @export var hud_top: float = 86.0
 @export var hud_bottom: float = 64.0
