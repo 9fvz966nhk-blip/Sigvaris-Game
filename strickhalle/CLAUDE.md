@@ -7,7 +7,9 @@ zum Warenausgang bringen. Eine Box fasst 20 Stück, danach steht die Maschine, b
 ## Technik
 - Godot 4.7 (Standard, keine .NET-Version), GDScript mit statischen Typen
 - Renderer: Compatibility, 1920 × 1080, Stretch canvas_items/expand
-- Grafik nur mit `_draw()` und einfachen Formen
+- Grafik nur mit `_draw()` und einfachen Formen. Immer die Helfer aus scripts/draw2.gd (`Draw2.rect/line/poly/ellipse/circle/polyline/arc`) statt draw_rect/draw_line/draw_colored_polygon/draw_circle: sie zeichnen mit draw_primitive, das der Compatibility-Renderer bündelt (vorher über 2000 Draw-Calls pro Bild, Ruckeln im PC-Browser; jetzt ca. 300). Texte in machine.gd über `_text()` sammeln (am Ende gezeichnet). Maschinen zeichnen 20× pro Sekunde neu (redraw_interval), nicht jedes Bild
+- Web-index.html begrenzt devicePixelRatio auf ca. 2,8 Mio. Pixel (grosse PC-Bildschirme)
+- tools/perf.gd: misst Bildrate und Draw-Calls
 
 ## Aufbau
 - scenes/main.tscn + scripts/main.gd: legt 20 Maschinen an, Schichtzeit, Schwierigkeit, Statistik

@@ -135,8 +135,14 @@ func _add_zoom_buttons(top: Control) -> void:
 		box.add_child(b)
 
 
+var _overview_t: float = 0.0
+
+
 func _process(delta: float) -> void:
-	_overview.queue_redraw()
+	_overview_t -= delta
+	if _overview_t <= 0.0:
+		_overview_t = 0.08
+		_overview.queue_redraw()
 	if _dialog.visible and _dialog_machine != null and (not _dialog_machine.needs_mechanic() or _dialog_machine.mechanic_called):
 		_dialog.visible = false
 		_dialog_machine = null
@@ -351,6 +357,10 @@ func _draw_overview() -> void:
 		var c := Vector2(20.0 + col * 54.0, 17.0 + row * 36.0)
 		var color: Color = m.state_color()
 		var blink: bool = m.state != KnittingMachine.State.RUNNING and fmod(Time.get_ticks_msec() / 1000.0, 0.6) > 0.35
-		_overview.draw_circle(c, 13.0, Color(0.05, 0.05, 0.06))
-		_overview.draw_circle(c, 10.0, color.darkened(0.6) if blink else color)
+		Draw2.circle(_overview, c, 13.0, Color(0.05, 0.05, 0.06))
+		Draw2.circle(_overview, c, 10.0, color.darkened(0.6) if blink else color)
+	# Nummern danach in einem Zug (weniger Draw-Calls)
+	for m in machines:
+		var idx: int = m.number - 1
+		var c := Vector2(20.0 + (idx % 10) * 54.0, 17.0 + (idx / 10) * 36.0)
 		_overview.draw_string(font, c + Vector2(15, 6), "%d" % m.number, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.75, 0.77, 0.8))

@@ -52,16 +52,16 @@ func _draw() -> void:
 	var frame_dark := Color(0.17, 0.24, 0.4)
 	var board := Color(0.78, 0.6, 0.38)
 	# Schatten
-	draw_rect(Rect2(-w * 0.5 + 6.0, -hd + 4.0, w, depth), Color(0, 0, 0, 0.15))
+	Draw2.rect(self, Rect2(-w * 0.5 + 6.0, -hd + 4.0, w, depth), Color(0, 0, 0, 0.15))
 	# Pfosten hinten
 	for px in [-w * 0.5, w * 0.5 - 5.0]:
-		draw_rect(Rect2(px, -hd - height, 5.0, height), frame_dark)
+		Draw2.rect(self, Rect2(px, -hd - height, 5.0, height), frame_dark)
 	# Zwei Fachböden mit Spulen (offen, von oben gut sichtbar)
 	var levels: Array[float] = [4.0, 30.0]
 	for li in levels.size():
 		var h: float = levels[li]
-		draw_rect(Rect2(-w * 0.5, -hd - h, w, depth), board)
-		draw_rect(Rect2(-w * 0.5, hd - h, w, 4.0), board.darkened(0.25))
+		Draw2.rect(self, Rect2(-w * 0.5, -hd - h, w, depth), board)
+		Draw2.rect(self, Rect2(-w * 0.5, hd - h, w, 4.0), board.darkened(0.25))
 		for row in 2:
 			var yb: float = -hd + 9.0 + row * 13.0 - h
 			for k in 6:
@@ -71,20 +71,20 @@ func _draw() -> void:
 				_cone(Vector2(x, yb), c)
 	# Pfosten vorne
 	for px in [-w * 0.5, w * 0.5 - 5.0]:
-		draw_rect(Rect2(px, hd - height, 5.0, height), frame)
+		Draw2.rect(self, Rect2(px, hd - height, 5.0, height), frame)
 	# Farbschild vorne unten an der Kante
 	var sign := Rect2(-46.0, hd - 2.0, 92.0, 20.0)
-	draw_rect(sign, Color(0.12, 0.13, 0.15, 0.95))
-	draw_rect(Rect2(sign.position + Vector2(4, 4), Vector2(12, 12)), c)
+	Draw2.rect(self, sign, Color(0.12, 0.13, 0.15, 0.95))
+	Draw2.rect(self, Rect2(sign.position + Vector2(4, 4), Vector2(12, 12)), c)
 	draw_string(_font, sign.position + Vector2(18, 15), Game.yarn_name(color_index).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, sign.size.x - 22.0, 14, Color(0.95, 0.78, 0.1))
 	if highlighted:
-		draw_rect(Rect2(-w * 0.5 - 5.0, -hd - height - 4.0, w + 10.0, height + depth + 28.0), Color(1.0, 0.9, 0.2, 0.95), false, 3.0)
+		Draw2.rect(self, Rect2(-w * 0.5 - 5.0, -hd - height - 4.0, w + 10.0, height + depth + 28.0), Color(1.0, 0.9, 0.2, 0.95), false, 3.0)
 
 
 ## Garnkone (Fusspunkt p).
 func _cone(p: Vector2, c: Color) -> void:
 	var pts := PackedVector2Array([p + Vector2(-8, 0), p + Vector2(8, 0), p + Vector2(4.5, -20), p + Vector2(-4.5, -20)])
-	draw_colored_polygon(pts, c)
-	draw_rect(Rect2(p.x + 2.0, p.y - 20.0, 3.0, 20.0), Color(c.darkened(0.25), 0.7))
-	draw_rect(Rect2(p.x - 6.0, p.y - 20.0, 3.0, 20.0), Color(c.lightened(0.25), 0.6))
-	draw_rect(Rect2(p.x - 1.5, p.y - 25.0, 3.0, 6.0), Color(0.93, 0.9, 0.82))
+	Draw2.poly(self, pts, c)
+	Draw2.rect(self, Rect2(p.x + 2.0, p.y - 20.0, 3.0, 20.0), Color(c.darkened(0.25), 0.7))
+	Draw2.rect(self, Rect2(p.x - 6.0, p.y - 20.0, 3.0, 20.0), Color(c.lightened(0.25), 0.6))
+	Draw2.rect(self, Rect2(p.x - 1.5, p.y - 25.0, 3.0, 6.0), Color(0.93, 0.9, 0.82))

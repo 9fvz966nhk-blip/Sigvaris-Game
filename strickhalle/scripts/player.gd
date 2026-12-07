@@ -463,16 +463,16 @@ func _fill_ell(c: Vector2, rx: float, ry: float, col: Color) -> void:
 	for i in 24:
 		var a: float = TAU * i / 24.0
 		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
-	draw_colored_polygon(pts, col)
+	Draw2.poly(self, pts, col)
 
 
 func _box3d(c: Vector2, w: float, dpt: float, h0: float, h1: float, front: Color, top: Color) -> Rect2:
 	## Quader: Vorderseite und Deckel. Gibt die Deckfläche zurück.
 	var fr := Rect2(c.x - w * 0.5, c.y + dpt * 0.5 - h1, w, h1 - h0)
 	var tp := Rect2(c.x - w * 0.5, c.y - dpt * 0.5 - h1, w, dpt)
-	draw_rect(fr, front)
-	draw_rect(tp, top)
-	draw_rect(Rect2(fr.position, Vector2(w, 1.5)), top.lightened(0.2))
+	Draw2.rect(self, fr, front)
+	Draw2.rect(self, tp, top)
+	Draw2.rect(self, Rect2(fr.position, Vector2(w, 1.5)), top.lightened(0.2))
 	return tp
 
 
@@ -487,7 +487,7 @@ func _draw() -> void:
 		for i in 25:
 			var a: float = TAU * i / 24.0
 			pts.append(g + Vector2(cos(a) * 12.0 * pulse, sin(a) * 12.0 * K * pulse))
-		draw_polyline(pts, Color(1.0, 0.85, 0.2, 0.9), 2.0)
+		Draw2.polyline(self, pts, Color(1.0, 0.85, 0.2, 0.9), 2.0)
 	var cart_behind: bool = _dir.y < -0.2
 	if cart_behind:
 		_draw_cart(cart_off)
@@ -517,9 +517,9 @@ func _draw_bubble() -> void:
 	sb.set_corner_radius_all(14)
 	_bn.draw_style_box(sb, r)
 	var tail := PackedVector2Array([Vector2(-2, r.end.y - 2.0), Vector2(14, r.end.y - 2.0), Vector2(0, -66.0)])
-	_bn.draw_colored_polygon(tail, bg)
-	_bn.draw_line(Vector2(-2, r.end.y), Vector2(0, -66.0), edge, 2.0)
-	_bn.draw_line(Vector2(14, r.end.y), Vector2(0, -66.0), edge, 2.0)
+	Draw2.poly(_bn, tail, bg)
+	Draw2.line(_bn, Vector2(-2, r.end.y), Vector2(0, -66.0), edge, 2.0)
+	Draw2.line(_bn, Vector2(14, r.end.y), Vector2(0, -66.0), edge, 2.0)
 	_bn.draw_string(font, Vector2(r.position.x + 12.0, r.position.y + 24.0), _bubble_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.1, 0.1, 0.12, a))
 	if _bubble_faces:
 		var x0: float = r.position.x + 12.0 + tw + 14.0
@@ -529,47 +529,47 @@ func _draw_bubble() -> void:
 
 
 func _face_base(c: Vector2, col: Color, a: float) -> void:
-	_bn.draw_circle(c, 10.0, Color(col, a))
-	_bn.draw_arc(c, 10.0, 0.0, TAU, 24, Color(0.3, 0.15, 0.05, a), 1.2)
+	Draw2.circle(_bn, c, 10.0, Color(col, a))
+	Draw2.arc(_bn, c, 10.0, 0.0, TAU, 24, Color(0.3, 0.15, 0.05, a), 1.2)
 
 
 ## Grimasse: gelb, zusammengebissene Zähne.
 func _face_grimace(c: Vector2, a: float) -> void:
 	_face_base(c, Color(1.0, 0.8, 0.2), a)
-	_bn.draw_circle(c + Vector2(-3.5, -3.0), 1.6, Color(0.2, 0.1, 0.05, a))
-	_bn.draw_circle(c + Vector2(3.5, -3.0), 1.6, Color(0.2, 0.1, 0.05, a))
+	Draw2.circle(_bn, c + Vector2(-3.5, -3.0), 1.6, Color(0.2, 0.1, 0.05, a))
+	Draw2.circle(_bn, c + Vector2(3.5, -3.0), 1.6, Color(0.2, 0.1, 0.05, a))
 	var m := Rect2(c.x - 6.0, c.y + 1.5, 12.0, 5.0)
-	_bn.draw_rect(m, Color(1, 1, 1, a))
-	_bn.draw_rect(m, Color(0.2, 0.1, 0.05, a), false, 1.0)
+	Draw2.rect(_bn, m, Color(1, 1, 1, a))
+	Draw2.rect(_bn, m, Color(0.2, 0.1, 0.05, a), false, 1.0)
 	for i in 3:
-		_bn.draw_line(Vector2(m.position.x + 3.0 * (i + 1), m.position.y), Vector2(m.position.x + 3.0 * (i + 1), m.end.y), Color(0.2, 0.1, 0.05, a), 1.0)
-	_bn.draw_line(Vector2(m.position.x, m.get_center().y), Vector2(m.end.x, m.get_center().y), Color(0.2, 0.1, 0.05, a), 1.0)
+		Draw2.line(_bn, Vector2(m.position.x + 3.0 * (i + 1), m.position.y), Vector2(m.position.x + 3.0 * (i + 1), m.end.y), Color(0.2, 0.1, 0.05, a), 1.0)
+	Draw2.line(_bn, Vector2(m.position.x, m.get_center().y), Vector2(m.end.x, m.get_center().y), Color(0.2, 0.1, 0.05, a), 1.0)
 
 
 ## Fluchen: rot, schwarzer Balken über dem Mund mit Zeichen.
 func _face_cursing(c: Vector2, a: float) -> void:
 	_face_base(c, Color(0.9, 0.2, 0.15), a)
-	_bn.draw_line(c + Vector2(-6, -6), c + Vector2(-2, -4), Color(0.15, 0.05, 0.02, a), 1.6)
-	_bn.draw_line(c + Vector2(6, -6), c + Vector2(2, -4), Color(0.15, 0.05, 0.02, a), 1.6)
-	_bn.draw_circle(c + Vector2(-3.5, -2.0), 1.4, Color(0.15, 0.05, 0.02, a))
-	_bn.draw_circle(c + Vector2(3.5, -2.0), 1.4, Color(0.15, 0.05, 0.02, a))
-	_bn.draw_rect(Rect2(c.x - 7.0, c.y + 1.5, 14.0, 6.0), Color(0.05, 0.05, 0.05, a))
+	Draw2.line(_bn, c + Vector2(-6, -6), c + Vector2(-2, -4), Color(0.15, 0.05, 0.02, a), 1.6)
+	Draw2.line(_bn, c + Vector2(6, -6), c + Vector2(2, -4), Color(0.15, 0.05, 0.02, a), 1.6)
+	Draw2.circle(_bn, c + Vector2(-3.5, -2.0), 1.4, Color(0.15, 0.05, 0.02, a))
+	Draw2.circle(_bn, c + Vector2(3.5, -2.0), 1.4, Color(0.15, 0.05, 0.02, a))
+	Draw2.rect(_bn, Rect2(c.x - 7.0, c.y + 1.5, 14.0, 6.0), Color(0.05, 0.05, 0.05, a))
 	_bn.draw_string(ThemeDB.fallback_font, Vector2(c.x - 7.0, c.y + 7.5), "#@!", HORIZONTAL_ALIGNMENT_CENTER, 14.0, 7, Color(1, 1, 1, a))
 
 
 ## Wütend: rot, böse Augenbrauen, Mund nach unten.
 func _face_angry(c: Vector2, a: float) -> void:
 	_face_base(c, Color(0.95, 0.35, 0.2), a)
-	_bn.draw_line(c + Vector2(-7, -6), c + Vector2(-2, -3), Color(0.15, 0.05, 0.02, a), 2.0)
-	_bn.draw_line(c + Vector2(7, -6), c + Vector2(2, -3), Color(0.15, 0.05, 0.02, a), 2.0)
-	_bn.draw_circle(c + Vector2(-3.5, -1.0), 1.5, Color(0.15, 0.05, 0.02, a))
-	_bn.draw_circle(c + Vector2(3.5, -1.0), 1.5, Color(0.15, 0.05, 0.02, a))
-	_bn.draw_arc(c + Vector2(0, 8.0), 5.0, PI + 0.5, TAU - 0.5, 10, Color(0.15, 0.05, 0.02, a), 1.8)
+	Draw2.line(_bn, c + Vector2(-7, -6), c + Vector2(-2, -3), Color(0.15, 0.05, 0.02, a), 2.0)
+	Draw2.line(_bn, c + Vector2(7, -6), c + Vector2(2, -3), Color(0.15, 0.05, 0.02, a), 2.0)
+	Draw2.circle(_bn, c + Vector2(-3.5, -1.0), 1.5, Color(0.15, 0.05, 0.02, a))
+	Draw2.circle(_bn, c + Vector2(3.5, -1.0), 1.5, Color(0.15, 0.05, 0.02, a))
+	Draw2.arc(_bn, c + Vector2(0, 8.0), 5.0, PI + 0.5, TAU - 0.5, 10, Color(0.15, 0.05, 0.02, a), 1.8)
 
 
 func _draw_cart(c: Vector2) -> void:
 	# Griff zum Arbeiter
-	draw_line(c * 0.45 + Vector2(0, -34), c + Vector2(0, -24), Color(0.15, 0.15, 0.17), 3.0)
+	Draw2.line(self, c * 0.45 + Vector2(0, -34), c + Vector2(0, -24), Color(0.15, 0.15, 0.17), 3.0)
 	# Räder
 	for wx in [-18.0, 18.0]:
 		_fill_ell(c + Vector2(wx, 6.0), 4.0, 4.0, Color(0.1, 0.1, 0.1))
@@ -603,35 +603,35 @@ func _draw_worker() -> void:
 	var lift_r: float = maxf(-step, 0.0) * 3.0
 	var fl: Vector2 = Vector2(lx, 0.0) + swing * step
 	var fr: Vector2 = Vector2(rx, 0.0) - swing * step
-	draw_line(Vector2(lx, -22.0), fl + Vector2(0, -2.0 - lift_l), suit_dark, 6.0)
-	draw_line(Vector2(rx, -22.0), fr + Vector2(0, -2.0 - lift_r), suit_dark, 6.0)
-	draw_rect(Rect2(fl.x - 4.0 + side * 2.0, fl.y - 4.0 - lift_l, 8.0, 4.0), Color(0.1, 0.1, 0.1))
-	draw_rect(Rect2(fr.x - 4.0 + side * 2.0, fr.y - 4.0 - lift_r, 8.0, 4.0), Color(0.1, 0.1, 0.1))
+	Draw2.line(self, Vector2(lx, -22.0), fl + Vector2(0, -2.0 - lift_l), suit_dark, 6.0)
+	Draw2.line(self, Vector2(rx, -22.0), fr + Vector2(0, -2.0 - lift_r), suit_dark, 6.0)
+	Draw2.rect(self, Rect2(fl.x - 4.0 + side * 2.0, fl.y - 4.0 - lift_l, 8.0, 4.0), Color(0.1, 0.1, 0.1))
+	Draw2.rect(self, Rect2(fr.x - 4.0 + side * 2.0, fr.y - 4.0 - lift_r, 8.0, 4.0), Color(0.1, 0.1, 0.1))
 	# Leichtes Auf und Ab des Oberkörpers
 	var bob: float = absf(sin(_walk)) * 1.5 * _move_amount
 	draw_set_transform(Vector2(0, -bob), 0.0, Vector2.ONE)
 	# Rumpf
-	draw_rect(Rect2(-10.0, -46.0, 20.0, 26.0), suit)
-	draw_rect(Rect2(-10.0, -46.0, 6.0, 26.0), suit.lightened(0.15))
-	draw_rect(Rect2(-10.0, -24.0, 20.0, 3.0), Color(0.1, 0.1, 0.12))  # Gürtel
+	Draw2.rect(self, Rect2(-10.0, -46.0, 20.0, 26.0), suit)
+	Draw2.rect(self, Rect2(-10.0, -46.0, 6.0, 26.0), suit.lightened(0.15))
+	Draw2.rect(self, Rect2(-10.0, -24.0, 20.0, 3.0), Color(0.1, 0.1, 0.12))  # Gürtel
 	# Warnweste-Streifen
-	draw_rect(Rect2(-10.0, -36.0, 20.0, 3.0), Color(0.95, 0.8, 0.15))
+	Draw2.rect(self, Rect2(-10.0, -36.0, 20.0, 3.0), Color(0.95, 0.8, 0.15))
 	# Arme zum Griff (nach vorne)
 	var hand := Vector2(_dir.x * 14.0, -32.0 + _dir.y * 6.0)
-	draw_line(Vector2(-9.0, -42.0), hand + Vector2(-4, 0), suit_dark, 5.0)
-	draw_line(Vector2(9.0, -42.0), hand + Vector2(4, 0), suit_dark, 5.0)
-	draw_circle(hand + Vector2(-4, 0), 2.6, skin)
-	draw_circle(hand + Vector2(4, 0), 2.6, skin)
+	Draw2.line(self, Vector2(-9.0, -42.0), hand + Vector2(-4, 0), suit_dark, 5.0)
+	Draw2.line(self, Vector2(9.0, -42.0), hand + Vector2(4, 0), suit_dark, 5.0)
+	Draw2.circle(self, hand + Vector2(-4, 0), 2.6, skin)
+	Draw2.circle(self, hand + Vector2(4, 0), 2.6, skin)
 	# Kopf mit Mütze
 	var head := Vector2(side * 1.5, -54.0)
-	draw_circle(head, 8.0, skin)
+	Draw2.circle(self, head, 8.0, skin)
 	if facing_back:
-		draw_circle(head + Vector2(0, -1), 8.0, Color(0.32, 0.22, 0.14))
+		Draw2.circle(self, head + Vector2(0, -1), 8.0, Color(0.32, 0.22, 0.14))
 	elif facing_front:
-		draw_circle(head + Vector2(-3, 0), 1.2, Color(0.15, 0.1, 0.08))
-		draw_circle(head + Vector2(3, 0), 1.2, Color(0.15, 0.1, 0.08))
+		Draw2.circle(self, head + Vector2(-3, 0), 1.2, Color(0.15, 0.1, 0.08))
+		Draw2.circle(self, head + Vector2(3, 0), 1.2, Color(0.15, 0.1, 0.08))
 	else:
-		draw_circle(head + Vector2(side * 4.0, 0), 1.2, Color(0.15, 0.1, 0.08))
-	draw_rect(Rect2(head.x - 8.5, head.y - 9.0, 17.0, 5.0), Color(0.12, 0.25, 0.5))
-	draw_rect(Rect2(head.x - 8.5 + side * 6.0, head.y - 5.0, 17.0, 2.0), Color(0.1, 0.2, 0.4))
+		Draw2.circle(self, head + Vector2(side * 4.0, 0), 1.2, Color(0.15, 0.1, 0.08))
+	Draw2.rect(self, Rect2(head.x - 8.5, head.y - 9.0, 17.0, 5.0), Color(0.12, 0.25, 0.5))
+	Draw2.rect(self, Rect2(head.x - 8.5 + side * 6.0, head.y - 5.0, 17.0, 2.0), Color(0.1, 0.2, 0.4))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

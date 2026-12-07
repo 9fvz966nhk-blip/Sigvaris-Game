@@ -110,6 +110,19 @@ body {
 		</div>
 
 		<script>
+// Grosse PC-Bildschirme (z. B. 4K mit Skalierung) nicht in voller Pixelzahl rendern:
+// höchstens ca. 2,8 Mio. Pixel, sonst ruckelt es mit schwacher Grafik. Handys bleiben scharf.
+(() => {
+	const real = window.devicePixelRatio || 1;
+	const maxPixels = 2800000;
+	Object.defineProperty(window, 'devicePixelRatio', {
+		configurable: true,
+		get() {
+			const area = Math.max(1, window.innerWidth * window.innerHeight);
+			return Math.max(1, Math.min(real, Math.sqrt(maxPixels / area)));
+		},
+	});
+})();
 // Die Engine (index.wasm) liegt gzip-komprimiert als index.wasm.gz bei und wird hier entpackt.
 (() => {
 	const origFetch = window.fetch.bind(window);
@@ -128,7 +141,7 @@ body {
 		</script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":130964,"index.wasm":39509339},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":135376,"index.wasm":39509339},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 

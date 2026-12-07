@@ -115,7 +115,7 @@ func _fill_ell(c: Vector2, rx: float, ry: float, col: Color) -> void:
 	for i in 20:
 		var a: float = TAU * i / 20.0
 		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
-	draw_colored_polygon(pts, col)
+	Draw2.poly(self, pts, col)
 
 
 func _draw() -> void:
@@ -128,37 +128,37 @@ func _draw() -> void:
 	var swing := Vector2(_dir.x, _dir.y * K) * 5.0
 	var fl: Vector2 = Vector2(-5.0, 0.0) + swing * step
 	var fr: Vector2 = Vector2(5.0, 0.0) - swing * step
-	draw_line(Vector2(-5, -22), fl + Vector2(0, -2), suit_dark, 6.0)
-	draw_line(Vector2(5, -22), fr + Vector2(0, -2), suit_dark, 6.0)
-	draw_rect(Rect2(fl.x - 4.0 + side * 2.0, fl.y - 4.0, 8.0, 4.0), Color(0.1, 0.1, 0.1))
-	draw_rect(Rect2(fr.x - 4.0 + side * 2.0, fr.y - 4.0, 8.0, 4.0), Color(0.1, 0.1, 0.1))
+	Draw2.line(self, Vector2(-5, -22), fl + Vector2(0, -2), suit_dark, 6.0)
+	Draw2.line(self, Vector2(5, -22), fr + Vector2(0, -2), suit_dark, 6.0)
+	Draw2.rect(self, Rect2(fl.x - 4.0 + side * 2.0, fl.y - 4.0, 8.0, 4.0), Color(0.1, 0.1, 0.1))
+	Draw2.rect(self, Rect2(fr.x - 4.0 + side * 2.0, fr.y - 4.0, 8.0, 4.0), Color(0.1, 0.1, 0.1))
 	var bob: float = absf(sin(_walk)) * 1.5 * _move_amount
 	draw_set_transform(Vector2(0, -bob), 0.0, Vector2.ONE)
-	draw_rect(Rect2(-10.0, -46.0, 20.0, 26.0), suit)
-	draw_rect(Rect2(-10.0, -46.0, 6.0, 26.0), suit.lightened(0.15))
-	draw_rect(Rect2(-10.0, -38.0, 20.0, 3.0), Color(0.85, 0.87, 0.9))  # Reflexstreifen
+	Draw2.rect(self, Rect2(-10.0, -46.0, 20.0, 26.0), suit)
+	Draw2.rect(self, Rect2(-10.0, -46.0, 6.0, 26.0), suit.lightened(0.15))
+	Draw2.rect(self, Rect2(-10.0, -38.0, 20.0, 3.0), Color(0.85, 0.87, 0.9))  # Reflexstreifen
 	# Werkzeugkoffer in der einen Hand, Schlüssel in der anderen
 	var box_side: float = -1.0 if side >= 0.0 else 1.0
-	draw_line(Vector2(box_side * 9.0, -42.0), Vector2(box_side * 13.0, -26.0), suit_dark, 5.0)
-	draw_rect(Rect2(box_side * 13.0 - 8.0, -26.0, 16.0, 11.0), Color(0.75, 0.12, 0.1))
-	draw_rect(Rect2(box_side * 13.0 - 4.0, -29.0, 8.0, 3.0), Color(0.2, 0.2, 0.2))
+	Draw2.line(self, Vector2(box_side * 9.0, -42.0), Vector2(box_side * 13.0, -26.0), suit_dark, 5.0)
+	Draw2.rect(self, Rect2(box_side * 13.0 - 8.0, -26.0, 16.0, 11.0), Color(0.75, 0.12, 0.1))
+	Draw2.rect(self, Rect2(box_side * 13.0 - 4.0, -29.0, 8.0, 3.0), Color(0.2, 0.2, 0.2))
 	var wrench_a: float = sin(_tool_anim * 9.0) * 0.6 if mode == Mode.REPAIR else 0.0
 	var hand := Vector2(-box_side * 13.0, -30.0) + Vector2(0, -6).rotated(wrench_a)
-	draw_line(Vector2(-box_side * 9.0, -42.0), hand, suit_dark, 5.0)
-	draw_line(hand, hand + Vector2(-box_side * 4.0, -10.0).rotated(wrench_a), Color(0.7, 0.72, 0.75), 3.0)
-	draw_circle(hand, 2.6, skin)
+	Draw2.line(self, Vector2(-box_side * 9.0, -42.0), hand, suit_dark, 5.0)
+	Draw2.line(self, hand, hand + Vector2(-box_side * 4.0, -10.0).rotated(wrench_a), Color(0.7, 0.72, 0.75), 3.0)
+	Draw2.circle(self, hand, 2.6, skin)
 	# Kopf mit Helm
 	var head := Vector2(side * 1.5, -54.0)
-	draw_circle(head, 8.0, skin)
+	Draw2.circle(self, head, 8.0, skin)
 	if _dir.y > 0.35:
-		draw_circle(head + Vector2(-3, 0), 1.2, Color(0.15, 0.1, 0.08))
-		draw_circle(head + Vector2(3, 0), 1.2, Color(0.15, 0.1, 0.08))
+		Draw2.circle(self, head + Vector2(-3, 0), 1.2, Color(0.15, 0.1, 0.08))
+		Draw2.circle(self, head + Vector2(3, 0), 1.2, Color(0.15, 0.1, 0.08))
 	elif _dir.y > -0.35:
-		draw_circle(head + Vector2(side * 4.0, 0), 1.2, Color(0.15, 0.1, 0.08))
+		Draw2.circle(self, head + Vector2(side * 4.0, 0), 1.2, Color(0.15, 0.1, 0.08))
 	var helmet := PackedVector2Array()
 	for i in 13:
 		var ang: float = PI + PI * i / 12.0
 		helmet.append(head + Vector2(0, -2) + Vector2(cos(ang) * 9.0, sin(ang) * 9.0))
-	draw_colored_polygon(helmet, Color(1.0, 0.85, 0.1))
-	draw_rect(Rect2(head.x - 10.0, head.y - 4.0, 20.0, 2.5), Color(0.9, 0.75, 0.05))
+	Draw2.poly(self, helmet, Color(1.0, 0.85, 0.1))
+	Draw2.rect(self, Rect2(head.x - 10.0, head.y - 4.0, 20.0, 2.5), Color(0.9, 0.75, 0.05))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
