@@ -9,6 +9,8 @@ extends CanvasLayer
 signal start_requested
 ## Zoom-Knöpfe: Faktor > 0 zoomt, 0 = ganze Halle zeigen.
 signal zoom_requested(factor: float)
+## Fenster „Techniker rufen“ wurde bestätigt.
+signal mechanic_call_requested(machine: KnittingMachine)
 
 var machines: Array[KnittingMachine] = []
 var _intro: Control
@@ -16,7 +18,11 @@ var _intro_active: bool = false
 
 var _time_label: Label
 var _stats_label: Label
-var _cart_label: Label
+var _cart_label: RichTextLabel
+var _dialog: PanelContainer
+var _dialog_title: Label
+var _dialog_text: Label
+var _dialog_machine: KnittingMachine
 var _hint_label: Label
 var _messages: VBoxContainer
 var _overview: Control
@@ -64,11 +70,18 @@ func _ready() -> void:
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom.offset_top = -64
 	root.add_child(bottom)
-	_cart_label = _make_label("", 20, Color.WHITE)
-	_cart_label.position = Vector2(24, 18)
+	_cart_label = RichTextLabel.new()
+	_cart_label.bbcode_enabled = true
+	_cart_label.fit_content = true
+	_cart_label.scroll_active = false
+	_cart_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_cart_label.add_theme_font_size_override("normal_font_size", 20)
+	_cart_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cart_label.position = Vector2(24, 16)
+	_cart_label.size = Vector2(380, 34)
 	bottom.add_child(_cart_label)
 	_hint_label = _make_label("", 20, Color(1.0, 0.85, 0.3))
-	_hint_label.position = Vector2(420, 18)
+	_hint_label.position = Vector2(430, 18)
 	bottom.add_child(_hint_label)
 	var legend := _make_label("Klick: hinlaufen und bedienen · Mausrad/2 Finger: Zoom · M Ton · Esc Pause", 15, Color(0.6, 0.62, 0.65))
 	legend.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
@@ -98,8 +111,9 @@ func _ready() -> void:
 	_overlay_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_overlay.add_child(_overlay_label)
 
+	_build_mechanic_dialog(root)
 	Game.message.connect(add_message)
-	set_cart(0, 0, 4, 60)
+	set_cart([], 0, 4, 60)
 
 
 func _add_zoom_buttons(top: Control) -> void:
@@ -123,6 +137,9 @@ func _add_zoom_buttons(top: Control) -> void:
 
 func _process(delta: float) -> void:
 	_overview.queue_redraw()
+	if _dialog.visible and _dialog_machine != null and (not _dialog_machine.needs_mechanic() or _dialog_machine.mechanic_called):
+		_dialog.visible = false
+		_dialog_machine = null
 	for child in _messages.get_children():
 		var l := child as Label
 		var life: float = float(l.get_meta("life")) - delta
@@ -153,8 +170,94 @@ func set_stats(delivered: int, efficiency: float, running: int, total: int) -> v
 	_stats_label.text = "Geliefert: %d Stück\nNutzungsgrad: %d %%   ·   Laufen: %d/%d" % [delivered, roundi(efficiency * 100.0), running, total]
 
 
-func set_cart(yarn: int, goods: int, yarn_cap: int, goods_cap: int) -> void:
-	_cart_label.text = "Wagen:  Garn %d/%d   ·   Ware %d/%d" % [yarn, yarn_cap, goods, goods_cap]
+## yarn: Farbindizes der Garnkartons auf dem Wagen.
+func set_cart(yarn: Array, goods: int, yarn_cap: int, goods_cap: int) -> void:
+	var chips: String = ""
+	for i in yarn_cap:
+		if i < yarn.size():
+			chips += "[bgcolor=#%s]    [/bgcolor][color=#1a1c21]|[/color]" % Game.yarn_color(int(yarn[i])).to_html(false)
+		else:
+			chips += "[bgcolor=#3a3e44]    [/bgcolor][color=#1a1c21]|[/color]"
+	_cart_label.text = "Wagen:  Garn %s   ·   Ware %d/%d" % [chips, goods, goods_cap]
+
+
+func _build_mechanic_dialog(root: Control) -> void:
+	_dialog = PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.12, 0.13, 0.15, 0.97)
+	sb.border_color = Game.COLOR_MECH
+	sb.set_border_width_all(4)
+	sb.set_corner_radius_all(14)
+	sb.set_content_margin_all(28)
+	_dialog.add_theme_stylebox_override("panel", sb)
+	_dialog.set_anchors_preset(Control.PRESET_CENTER)
+	_dialog.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_dialog.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_dialog.custom_minimum_size = Vector2(620, 0)
+	_dialog.mouse_filter = Control.MOUSE_FILTER_STOP
+	_dialog.visible = false
+	root.add_child(_dialog)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 18)
+	_dialog.add_child(box)
+	_dialog_title = _make_label("", 34, Game.COLOR_MECH)
+	_dialog_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_dialog_title)
+	_dialog_text = _make_label("", 24, Color(0.92, 0.93, 0.95))
+	_dialog_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_dialog_text)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 24)
+	box.add_child(row)
+	var call := Button.new()
+	call.text = "Techniker rufen"
+	call.custom_minimum_size = Vector2(300, 80)
+	call.focus_mode = Control.FOCUS_NONE
+	call.add_theme_font_size_override("font_size", 30)
+	var csb := StyleBoxFlat.new()
+	csb.bg_color = Color(0.85, 0.42, 0.08)
+	csb.set_corner_radius_all(10)
+	call.add_theme_stylebox_override("normal", csb)
+	var chov := csb.duplicate() as StyleBoxFlat
+	chov.bg_color = Color(0.95, 0.52, 0.15)
+	call.add_theme_stylebox_override("hover", chov)
+	call.add_theme_stylebox_override("pressed", chov)
+	call.pressed.connect(func() -> void:
+		var m := _dialog_machine
+		_dialog.visible = false
+		_dialog_machine = null
+		if m != null:
+			mechanic_call_requested.emit(m))
+	row.add_child(call)
+	var later := Button.new()
+	later.text = "Später"
+	later.custom_minimum_size = Vector2(180, 80)
+	later.focus_mode = Control.FOCUS_NONE
+	later.add_theme_font_size_override("font_size", 26)
+	later.pressed.connect(func() -> void:
+		_dialog.visible = false
+		_dialog_machine = null)
+	row.add_child(later)
+
+
+## Fenster „Techniker rufen“ für eine Maschine mit mechanischer Störung.
+func show_mechanic_dialog(m: KnittingMachine) -> void:
+	_dialog_machine = m
+	_dialog_title.text = "%s: %s" % [m.machine_name(), m.fault_name()]
+	_dialog_text.text = "Diese Störung kann nur ein Techniker beheben.\nEr braucht doppelt so lang wie du."
+	_dialog.visible = true
+	_dialog.reset_size()
+
+
+func dialog_open() -> bool:
+	return _dialog.visible
+
+
+func close_mechanic_dialog_if_done() -> void:
+	if _dialog_machine != null and not _dialog_machine.needs_mechanic():
+		_dialog.visible = false
+		_dialog_machine = null
 
 
 func set_hint(text: String) -> void:

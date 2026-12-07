@@ -1,7 +1,9 @@
 extends Node2D
-## Hallenboden mit Maschinenreihen, gelben Gangmarkierungen und Wänden.
+## Hallenboden mit Maschinenreihen, gelben Gangmarkierungen, Laufweg zu den Garnregalen und Wänden.
 
-@export var hall: Rect2 = Rect2(10, 96, 1900, 910)
+@export var hall: Rect2 = Rect2(10, 26, 1900, 980)
+## Laufweg hinter der oberen Reihe (vor den Regalen).
+@export var back_walk: Rect2 = Rect2(290, 186, 1340, 108)
 @export var top_row_y: float = 330.0
 @export var bottom_row_y: float = 840.0
 @export var aisle_top: float = 422.0
@@ -26,8 +28,11 @@ func _draw() -> void:
 	var pad := Color(0.64, 0.66, 0.64)
 	draw_rect(Rect2(170, hall.position.y, 1580, aisle_top - hall.position.y - 6.0), pad)
 	draw_rect(Rect2(170, aisle_bottom + 6.0, 1580, hall.end.y - aisle_bottom - 6.0), pad)
-	# Gelbe Gangmarkierung
+	# Laufweg hinten zu den Garnregalen, gelb eingefasst
 	var yellow := Color(0.95, 0.78, 0.1)
+	draw_rect(back_walk, Color(0.74, 0.76, 0.73))
+	draw_rect(back_walk, Color(yellow, 0.8), false, 3.0)
+	# Gelbe Gangmarkierung
 	draw_line(Vector2(hall.position.x, aisle_top), Vector2(hall.end.x, aisle_top), yellow, 5.0)
 	draw_line(Vector2(hall.position.x, aisle_bottom), Vector2(hall.end.x, aisle_bottom), yellow, 5.0)
 	# Laufrichtungspfeile in der Gangmitte

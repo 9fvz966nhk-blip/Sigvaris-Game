@@ -18,13 +18,14 @@ script = ExtResource("2_floor")
 [node name="Objects" type="Node2D" parent="."]
 y_sort_enabled = true
 
-[node name="YarnStore" parent="Objects" instance=ExtResource("4_station")]
+[node name="Shipping" parent="Objects" instance=ExtResource("4_station")]
 position = Vector2(100, 540)
+kind = 1
 size = Vector2(150, 270)
 
-[node name="Shipping" parent="Objects" instance=ExtResource("4_station")]
+[node name="Workshop" parent="Objects" instance=ExtResource("4_station")]
 position = Vector2(1820, 540)
-kind = 1
+kind = 2
 size = Vector2(150, 270)
 
 [node name="Player" parent="Objects" instance=ExtResource("5_player")]

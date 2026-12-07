@@ -20,6 +20,10 @@ const FAULTS: Array[Dictionary] = [
 	{"name": "Sensor-Alarm", "time": 2.5},
 	{"name": "Loch im Gestrick", "time": 3.0},
 	{"name": "Fadenführer klemmt", "time": 3.5},
+	# Mechanische Störungen: nur der Techniker kann sie beheben (er braucht doppelt so lang)
+	{"name": "Motor defekt", "time": 5.0, "mech": true},
+	{"name": "Zylinder verklemmt", "time": 6.0, "mech": true},
+	{"name": "Elektrikfehler", "time": 4.5, "mech": true},
 ]
 
 const K := 0.55            # Ellipsen-Verhältnis der Schrägansicht (wie im Schiessstand)
@@ -40,7 +44,9 @@ const BOX_H := 34.0
 ## true: Warenbox zeigt nach unten (obere Reihe), false: nach oben.
 @export var faces_down: bool = true
 @export var brand: String = "MERZ"
-@export var yarn_color: Color = Color(0.85, 0.3, 0.3)
+## Garnfarbe (Index in Game.YARN_COLORS), passt zu einem Regal.
+@export var yarn_index: int = 0
+var yarn_color: Color = Color(0.85, 0.3, 0.3)
 ## Sekunden pro gestricktem Warenstück.
 @export var piece_time: float = 10.0
 ## Stück pro Box, danach steht die Maschine bis zum Leeren.
@@ -49,6 +55,8 @@ const BOX_H := 34.0
 @export var pieces_per_yarn: int = 30
 ## Störungen pro Minute (wird mit difficulty multipliziert).
 @export var faults_per_minute: float = 0.2
+## Anteil der Störungen, die einen Techniker brauchen.
+@export_range(0.0, 1.0) var mechanic_chance: float = 0.22
 ## Bereich, in dem die Zustandsschilder bleiben (Weltkoordinaten x).
 @export var status_min_x: float = 182.0
 @export var status_max_x: float = 1738.0
@@ -63,6 +71,9 @@ var difficulty: float = 1.0
 var run_time: float = 0.0
 var total_time: float = 0.0
 var highlighted: bool = false
+## Techniker ist gerufen (unterwegs oder am Reparieren).
+var mechanic_called: bool = false
+var mechanic_working: bool = false
 
 var _cyl_angle: float = 0.0
 var _blink: float = 0.0
@@ -79,6 +90,7 @@ var _alarm_player: AudioStreamPlayer2D
 func _ready() -> void:
 	_font = ThemeDB.fallback_font
 	add_to_group("machines")
+	yarn_color = Game.yarn_color(yarn_index)
 	yarn_left = pieces_per_yarn
 	_setup_sound()
 	# Kollision der Warenbox samt Abzug zur Gangseite schieben
@@ -152,13 +164,31 @@ func take_goods(max_count: int) -> int:
 func start_fault(index: int = -1) -> void:
 	if fault_index >= 0:
 		return
-	fault_index = index if index >= 0 else randi() % FAULTS.size()
+	if index < 0:
+		var pool: Array[int] = []
+		var want_mech: bool = randf() < mechanic_chance
+		for i in FAULTS.size():
+			if bool(FAULTS[i].get("mech", false)) == want_mech:
+				pool.append(i)
+		index = pool.pick_random()
+	fault_index = index
 	repair_progress = 0.0
+	mechanic_called = false
+	mechanic_working = false
 	_refresh_state()
 
 
 func fault_name() -> String:
 	return "" if fault_index < 0 else String(FAULTS[fault_index]["name"])
+
+
+## Braucht die aktuelle Störung einen Techniker?
+func needs_mechanic() -> bool:
+	return fault_index >= 0 and bool(FAULTS[fault_index].get("mech", false))
+
+
+func yarn_name() -> String:
+	return Game.yarn_name(yarn_index)
 
 
 func repair_time() -> float:
@@ -178,6 +208,8 @@ func repair(delta: float) -> bool:
 	if repair_progress >= repair_time():
 		fault_index = -1
 		repair_progress = 0.0
+		mechanic_called = false
+		mechanic_working = false
 		_refresh_state()
 		repaired.emit(self)
 		return true
@@ -187,7 +219,7 @@ func repair(delta: float) -> bool:
 func state_color() -> Color:
 	match state:
 		State.FAULT:
-			return Game.COLOR_FAULT
+			return Game.COLOR_MECH if needs_mechanic() else Game.COLOR_FAULT
 		State.NO_YARN:
 			return Game.COLOR_YARN
 		State.BOX_FULL:
@@ -198,9 +230,15 @@ func state_color() -> Color:
 func state_text() -> String:
 	match state:
 		State.FAULT:
+			if needs_mechanic():
+				if mechanic_working:
+					return "Techniker repariert %d %%" % roundi(repair_fraction() * 100.0)
+				if mechanic_called:
+					return "Techniker kommt"
+				return "Techniker nötig: " + fault_name()
 			return "Störung: " + fault_name()
 		State.NO_YARN:
-			return "Garn leer"
+			return "Garn leer (%s)" % yarn_name()
 		State.BOX_FULL:
 			return "Box voll"
 	return "läuft"

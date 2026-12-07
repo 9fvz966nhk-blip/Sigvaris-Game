@@ -1,8 +1,9 @@
 class_name Station
 extends Node2D
-## Garnlager (Garn holen) oder Warenausgang (Ware abliefern) am Ende des Gangs.
+## Warenabgabe (Ware abliefern, links) oder Werkstatt des Technikers (rechts) am Ende des Gangs.
+## YARN_STORE (altes Sammellager) wird nicht mehr benutzt, Garn kommt aus den Farbregalen.
 
-enum Kind { YARN_STORE, SHIPPING }
+enum Kind { YARN_STORE, SHIPPING, WORKSHOP }
 
 @export var kind: Kind = Kind.YARN_STORE
 @export var size: Vector2 = Vector2(150, 300)
@@ -28,7 +29,12 @@ func get_rect() -> Rect2:
 
 
 func title() -> String:
-	return "Garnlager" if kind == Kind.YARN_STORE else "Warenausgang"
+	match kind:
+		Kind.YARN_STORE:
+			return "Garnlager"
+		Kind.WORKSHOP:
+			return "Werkstatt"
+	return "Warenabgabe"
 
 
 func add_goods(n: int) -> void:
@@ -48,10 +54,13 @@ func _draw() -> void:
 	# Schraffierte Abstellfläche
 	var stripe := Color(0.95, 0.78, 0.1, 0.8)
 	draw_rect(r, stripe, false, 4.0)
-	if kind == Kind.YARN_STORE:
-		_draw_yarn_store(r)
-	else:
-		_draw_shipping(r)
+	match kind:
+		Kind.YARN_STORE:
+			_draw_yarn_store(r)
+		Kind.WORKSHOP:
+			_draw_workshop(r)
+		_:
+			_draw_shipping(r)
 	draw_rect(Rect2(r.position.x, r.position.y - 30.0, r.size.x, 26.0), Color(0.12, 0.13, 0.15, 0.9))
 	draw_string(_font, Vector2(r.position.x, r.position.y - 11.0), title().to_upper(), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, stripe)
 	if highlighted:
@@ -107,3 +116,20 @@ func _draw_shipping(r: Rect2) -> void:
 				var tp: Rect2 = _box3d(p, 26.0, 22.0, 24.0, Color(0.78, 0.66, 0.46), Color(0.88, 0.78, 0.58), Color(0.55, 0.45, 0.3))
 				draw_line(Vector2(tp.get_center().x, tp.position.y), Vector2(tp.get_center().x, tp.end.y), Color(0.75, 0.62, 0.4), 2.0)
 	draw_string(_font, Vector2(r.position.x, r.end.y + 20.0), "%d Stück" % stored, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 15, Color(0.1, 0.1, 0.1))
+
+
+func _draw_workshop(r: Rect2) -> void:
+	# Werkbank hinten, Werkzeugwand, Ersatzteilkisten, Tür zum Gang
+	var bench: Rect2 = _box3d(Vector2(r.get_center().x + 10.0, r.position.y + 70.0), 110.0, 40.0, 30.0,
+		Color(0.45, 0.32, 0.2), Color(0.62, 0.46, 0.3), Color(0.3, 0.2, 0.12))
+	# Schraubstock und Werkzeug auf der Bank
+	draw_rect(Rect2(bench.position.x + 8.0, bench.position.y + 6.0, 18.0, 10.0), Color(0.3, 0.35, 0.4))
+	draw_rect(Rect2(bench.position.x + 40.0, bench.position.y + 14.0, 30.0, 4.0), Color(0.75, 0.2, 0.15))
+	draw_rect(Rect2(bench.position.x + 76.0, bench.position.y + 8.0, 22.0, 6.0), Color(0.6, 0.62, 0.65))
+	# Ersatzteilkisten
+	for i in 3:
+		var foot := Vector2(r.position.x + 40.0 + (i % 2) * 64.0, r.position.y + 150.0 + (i / 2) * 60.0)
+		_box3d(foot, 52.0, 26.0, 24.0, Color(0.85, 0.45, 0.1), Color(0.95, 0.6, 0.25), Color(0.5, 0.25, 0.05))
+	# Tür zum Gang (links)
+	draw_rect(Rect2(r.position.x - 3.0, r.get_center().y - 30.0, 6.0, 60.0), Color(0.95, 0.78, 0.1))
+	draw_string(_font, Vector2(r.position.x, r.end.y + 20.0), "Techniker", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 15, Color(0.1, 0.1, 0.1))

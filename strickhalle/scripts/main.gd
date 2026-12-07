@@ -17,18 +17,24 @@ extends Node2D
 ## Titel auf dem Startbildschirm.
 @export var game_title: String = "Das Sigvaris Spiel"
 @export var game_subtitle: String = "Strickhalle – 20 Maschinen, eine Schicht"
-
-const YARN_COLORS: Array[Color] = [
-	Color(0.85, 0.3, 0.3), Color(0.3, 0.5, 0.85), Color(0.95, 0.95, 0.92),
-	Color(0.25, 0.25, 0.28), Color(0.4, 0.7, 0.4), Color(0.9, 0.7, 0.3),
-	Color(0.6, 0.4, 0.75),
-]
+## Garnregale: Fusspunkt-y (hinter der oberen Reihe) und Breite je Regal.
+@export var shelf_y: float = 160.0
+@export var shelf_width: float = 140.0
+## Sprechblasen des Strickers ab diesem Nutzungsgrad (und darunter).
+@export var busy_level: float = 0.90
+@export var angry_level: float = 0.80
+## So oft (Sekunden) wiederholt er sich, solange es so bleibt.
+@export var bubble_repeat: float = 40.0
 
 @onready var _machines_root: Node2D = $Objects
 @onready var _player: Worker = $Objects/Player
 @onready var _hud: Hud = $HUD
 @onready var _shipping: Station = $Objects/Shipping
 @onready var _camera: HallCamera = $Camera
+
+var _mechanic: Mechanic
+var _bubble_level: int = 0
+var _bubble_timer: float = 0.0
 
 var machines: Array[KnittingMachine] = []
 var elapsed: float = 0.0
@@ -41,11 +47,19 @@ var _ended_at_ms: int = 0
 
 func _ready() -> void:
 	_spawn_machines()
+	_spawn_shelves()
+	_mechanic = Mechanic.new()
+	_mechanic.name = "Mechanic"
+	_machines_root.add_child(_mechanic)
+	_mechanic.job_done.connect(_on_mechanic_done)
+	_player.gaps = _gap_positions()
+	_player.mechanic_needed.connect(_hud.show_mechanic_dialog)
+	_hud.mechanic_call_requested.connect(_on_call_mechanic)
 	_hud.machines = machines
 	_player.cart_changed.connect(_on_cart_changed)
 	_player.hint_changed.connect(_hud.set_hint)
 	_player.goods_delivered.connect(_on_goods_delivered)
-	_hud.set_cart(0, 0, _player.yarn_capacity, _player.goods_capacity)
+	_hud.set_cart([], 0, _player.yarn_capacity, _player.goods_capacity)
 	# Main läuft auch in der Pause (für Esc/R), die Halle selbst hält an
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_machines_root.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -59,16 +73,17 @@ func _ready() -> void:
 func _rules_text() -> String:
 	return ("Du betreust 20 Strickmaschinen eine Schicht lang (%d Minuten).\n\n" % roundi(shift_minutes)
 		+ "Rot = Störung: Maschine anklicken, du reparierst sie.\n"
-		+ "Gelb = Garn leer: Garn im Garnlager links holen, dann Maschine anklicken.\n"
+		+ "Orange = Techniker nötig: hingehen und den Techniker rufen (er braucht doppelt so lang).\n"
+		+ "Gelb = Garn leer: passende Farbe im Regal hinter der oberen Reihe holen, dann Maschine anklicken.\n"
 		+ "Blau = Box voll: Bei 20 Stück steht die Maschine, bis du die Box leerst.\n"
-		+ "Ware rechts am Warenausgang abliefern.\n\n"
+		+ "Ware links an der Warenabgabe abliefern.\n\n"
 		+ "Ziel: viel Ware liefern und die Maschinen am Laufen halten.")
 
 
 func _on_start() -> void:
 	started = true
 	get_tree().paused = false
-	Game.say("Schichtbeginn! Garn links holen, Ware rechts abliefern.", Color.WHITE)
+	Game.say("Schichtbeginn! Garn aus den Regalen hinten, Ware links abliefern.", Color.WHITE)
 
 
 func _spawn_machines() -> void:
@@ -80,7 +95,7 @@ func _spawn_machines() -> void:
 		m.brand = brand
 		m.piece_time = piece_time * randf_range(0.9, 1.15)
 		m.faults_per_minute = faults_per_minute
-		m.yarn_color = YARN_COLORS[(i * 3) % YARN_COLORS.size()]
+		m.yarn_index = (i * 3) % Game.YARN_COLORS.size()
 		m.position = Vector2(first_x + (i % 10) * spacing, top_row_y if top else bottom_row_y)
 		_machines_root.add_child(m)
 		# Startzustand gestaffelt, damit nicht alles gleichzeitig passiert
@@ -90,9 +105,30 @@ func _spawn_machines() -> void:
 		m.state_changed.connect(_on_machine_state_changed)
 		m.repaired.connect(_on_machine_repaired)
 		machines.append(m)
-	# Zwei Maschinen starten mit einer Störung
-	machines.pick_random().start_fault()
-	machines.pick_random().start_fault()
+	# Zwei Maschinen starten mit einer (normalen) Störung
+	machines.pick_random().start_fault(randi() % 6)
+	machines.pick_random().start_fault(randi() % 6)
+
+
+## x der Lücken zwischen den Maschinen (dort kommt man zum Laufweg hinten).
+func _gap_positions() -> Array[float]:
+	var out: Array[float] = []
+	for i in 9:
+		out.append(first_x + spacing * (i + 0.5))
+	return out
+
+
+## Ein Regal pro Garnfarbe, mittig hinter der oberen Reihe, je vor einer Lücke.
+func _spawn_shelves() -> void:
+	var gaps: Array[float] = _gap_positions()
+	var n: int = Game.YARN_COLORS.size()
+	var start: int = (gaps.size() - n) / 2
+	for c in n:
+		var sh := YarnShelf.new()
+		sh.color_index = c
+		sh.width = minf(shelf_width, spacing - 12.0)
+		sh.position = Vector2(gaps[start + c], shelf_y)
+		_machines_root.add_child(sh)
 
 
 func _process(delta: float) -> void:
@@ -120,8 +156,29 @@ func _process(delta: float) -> void:
 			running += 1
 	_hud.set_time(total - elapsed)
 	_hud.set_stats(delivered, efficiency(), running, machines.size())
+	_update_bubble(delta)
 	if elapsed >= total:
 		_end_shift()
+
+
+## Stricker meckert, wenn der Nutzungsgrad sinkt (90 %: viel los, 80 %: Fluchen).
+func _update_bubble(delta: float) -> void:
+	if elapsed < 15.0:
+		return
+	var eff: float = float(roundi(efficiency() * 100.0)) / 100.0
+	var level: int = 0
+	if eff <= angry_level + 0.001:
+		level = 2
+	elif eff <= busy_level + 0.001:
+		level = 1
+	_bubble_timer -= delta
+	if level > _bubble_level or (level > 0 and _bubble_timer <= 0.0):
+		_bubble_timer = bubble_repeat
+		if level == 2:
+			_player.say("Verdammte Sch#@%! Läuft nicht!", true)
+		else:
+			_player.say("Puh, viel los!")
+	_bubble_level = level
 
 
 func efficiency() -> float:
@@ -161,7 +218,17 @@ func _end_shift() -> void:
 	_hud.show_overlay("SCHICHTENDE\n\nGeliefert: %d Stück\nStörungen behoben: %d\nNutzungsgrad: %d %%\n\n%s\n\nTippen, Klicken oder R: neue Schicht" % [delivered, faults_fixed, eff, grade])
 
 
-func _on_cart_changed(yarn: int, goods: int) -> void:
+func _on_call_mechanic(m: KnittingMachine) -> void:
+	if _mechanic.call_to(m):
+		var wait: String = " (wartet noch %d Auftrag)" % _mechanic.queue.size() if _mechanic.busy() and _mechanic.queue.size() > 0 and _mechanic.job != m else ""
+		Game.say("Techniker für %s gerufen%s" % [m.machine_name(), wait], Game.COLOR_MECH)
+
+
+func _on_mechanic_done(_m: KnittingMachine) -> void:
+	_hud.close_mechanic_dialog_if_done()
+
+
+func _on_cart_changed(yarn: Array, goods: int) -> void:
 	_hud.set_cart(yarn, goods, _player.yarn_capacity, _player.goods_capacity)
 
 
@@ -178,8 +245,11 @@ func _on_machine_repaired(m: KnittingMachine) -> void:
 func _on_machine_state_changed(m: KnittingMachine, _old_state: int) -> void:
 	match m.state:
 		KnittingMachine.State.FAULT:
-			Game.say("%s: Störung – %s" % [m.machine_name(), m.fault_name()], Game.COLOR_FAULT)
+			if m.needs_mechanic():
+				Game.say("%s: %s – Techniker nötig" % [m.machine_name(), m.fault_name()], Game.COLOR_MECH)
+			else:
+				Game.say("%s: Störung – %s" % [m.machine_name(), m.fault_name()], Game.COLOR_FAULT)
 		KnittingMachine.State.NO_YARN:
-			Game.say("%s: Garn leer" % m.machine_name(), Game.COLOR_YARN)
+			Game.say("%s: Garn %s leer" % [m.machine_name(), m.yarn_name()], Game.COLOR_YARN)
 		KnittingMachine.State.BOX_FULL:
 			Game.say("%s: Box voll (20 Stück)" % m.machine_name(), Game.COLOR_BOX)

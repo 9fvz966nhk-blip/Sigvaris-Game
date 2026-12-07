@@ -1,5 +1,5 @@
 extends SceneTree
-## Funktionstest: Reparieren per gehaltenem E, Garn holen/aufstecken, Ware abliefern.
+## Funktionstest: Reparieren per gehaltenem E, Garn am Farbregal holen/aufstecken, Ware abliefern.
 var main: Node
 var t := 0
 var p
@@ -24,18 +24,19 @@ func _physics_process(_d: float) -> bool:
 	if t == 2 + 60 * 5:
 		Input.action_release("interact")
 		print("M06 nach 5 s halten: state=", ms[5].state, " (0=läuft)")
-		p.position = Vector2(100, 540)
+		for s in main.get_tree().get_nodes_in_group("shelves"):
+			if s.color_index == ms[12].yarn_index: p.position = s.stand_point()
 	if t == 2 + 60 * 5 + 3: Input.action_press("interact")
 	if t == 2 + 60 * 5 + 5:
-		Input.action_release("interact"); print("Garn auf Wagen: ", p.yarn_packs)
+		Input.action_release("interact"); print("Garn auf Wagen: ", p.yarn)
 		p.position = ms[12].get_service_point() + Vector2(0, -20)
 	if t == 320:
 		print("pos=", p.position, " sp=", ms[12].get_service_point(), " target=", p._target)
 		Input.action_press("interact")
 	if t == 322:
 		Input.action_release("interact")
-		print("M13 state=", ms[12].state, " yarn=", ms[12].yarn_left, " box=", ms[12].box_count, " wagen goods=", p.goods, " garn=", p.yarn_packs)
-		p.position = Vector2(1820, 540)
+		print("M13 state=", ms[12].state, " yarn=", ms[12].yarn_left, " box=", ms[12].box_count, " wagen goods=", p.goods, " garn=", p.yarn)
+		p.position = Vector2(190, 540)
 	if t == 326: Input.action_press("interact")
 	if t == 328:
 		Input.action_release("interact"); print("geliefert=", main.delivered, " wagen=", p.goods)

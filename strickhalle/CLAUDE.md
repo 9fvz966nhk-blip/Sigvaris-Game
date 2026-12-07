@@ -13,8 +13,11 @@ zum Warenausgang bringen. Eine Box fasst 20 Stück, danach steht die Maschine, b
 - scenes/main.tscn + scripts/main.gd: legt 20 Maschinen an, Schichtzeit, Schwierigkeit, Statistik
 - scenes/machine.tscn + scripts/machine.gd (`KnittingMachine`): Zustand RUNNING/FAULT/NO_YARN/BOX_FULL,
   Produktion, Garnvorrat, Warenbox, zufällige Störungen
-- scenes/player.tscn + scripts/player.gd (`Worker`): Laufen, Rollwagen (Garn 4, Ware 60), Bedienen mit E
-- scenes/station.tscn + scripts/station.gd (`Station`): Garnlager links, Warenausgang rechts
+- scenes/player.tscn + scripts/player.gd (`Worker`): Stricker. Laufen nur auf begehbaren Flächen (Gang, Laufweg hinten, Lücken zwischen den oberen Maschinen, Wegplanung über die Lücke), Rollwagen (4 Garnkartons je mit Farbe, Ware 60), Bedienen mit E, Sprechblase `say()`
+- scripts/yarn_shelf.gd (`YarnShelf`): ein Regal pro Garnfarbe (Game.YARN_COLORS/NAMES), hinter der oberen Reihe vor den Lücken, nicht breiter als die Reihe. Klick = ein Karton dieser Farbe. Maschine nimmt nur ihre Farbe (machine.yarn_index)
+- scripts/mechanic.gd (`Mechanic`): Techniker aus der Werkstatt rechts. Mechanische Störungen (FAULTS mit "mech", Anteil mechanic_chance) kann nur er beheben, repair_speed 0,5 = doppelte Zeit. Stricker muss hingehen → HUD-Fenster „Techniker rufen“
+- Sprechblasen (main.gd _update_bubble): Nutzungsgrad ≤ 90 % „Puh, viel los!“, ≤ 80 % Fluchen mit gezeichneten Wut-Gesichtern (Web-Schrift hat keine Emojis)
+- scenes/station.tscn + scripts/station.gd (`Station`): Warenabgabe links, Werkstatt rechts
 - scenes/hud.tscn + scripts/hud.gd (`Hud`): Uhr, Kennzahlen, Maschinenübersicht, Hinweise, Meldungen
 - scripts/hall_camera.gd (`HallCamera`, Node Camera in main.tscn): passt die Halle in jede Bildschirmgrösse ein (fit_rect, volle Breite auch am Handy quer), Zoom mit Mausrad/zwei Fingern/HUD-Knöpfen (− + Alles), Verschieben mit zwei Fingern oder rechter Maustaste, folgt im Zoom der Figur. HUD-Leisten sind verankert (volle Breite)
 - autoload/game.gd: Signal `message`, Farben
